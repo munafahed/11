@@ -218,6 +218,8 @@ export default function EnhancedProfessionalDashboard() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedResult, setGeneratedResult] = useState<GeneratedProject | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [isValidating, setIsValidating] = useState(false);
   const [buildResult, setBuildResult] = useState<{success: boolean, projectId: string, previewUrl: string, message: string} | null>(null);
   const [generationProgress, setGenerationProgress] = useState(0);
   const [currentGenerationStep, setCurrentGenerationStep] = useState('');
@@ -260,14 +262,52 @@ export default function EnhancedProfessionalDashboard() {
     setAppIcon(file);
   };
 
-  const handleCustomPageAdd = () => {
+  const handleCustomPageAdd = async () => {
     const pageName = prompt('Enter page name:');
     const pageDescription = prompt('Describe this page:');
+    
     if (pageName && pageDescription) {
-      setAppConfig(prev => ({
-        ...prev,
-        customPages: [...prev.customPages, { name: pageName, description: pageDescription, type: 'custom' }]
-      }));
+      setIsValidating(true);
+      setError(null);
+      setSuccessMessage(null);
+      
+      try {
+        const response = await fetch('/api/validate-description', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            description: pageDescription,
+            type: 'page'
+          }),
+        });
+
+        const result = await response.json();
+        
+        if (result.success && result.validation) {
+          if (result.validation.accepted) {
+            setAppConfig(prev => ({
+              ...prev,
+              customPages: [...prev.customPages, { name: pageName, description: pageDescription, type: 'custom' }]
+            }));
+            setSuccessMessage(`Page "${pageName}" added successfully!`);
+            setTimeout(() => setSuccessMessage(null), 3000);
+          } else {
+            setError(result.validation.reason || 'Please describe your page in more detail.');
+            if (result.validation.suggestions && result.validation.suggestions.length > 0) {
+              setError(prev => prev + '\n\nSuggestions:\n' + result.validation.suggestions.map((s: string) => `• ${s}`).join('\n'));
+            }
+          }
+        } else {
+          throw new Error('Validation failed');
+        }
+        
+      } catch (err) {
+        setError('Could not validate page description. Please try again.');
+      } finally {
+        setIsValidating(false);
+      }
     }
   };
 
@@ -451,7 +491,45 @@ ${appConfig.customPages.map(page => `- ${page.name} page: ${page.description} (i
       setError('Please provide app name and description');
       return;
     }
-    await generateAIPreview();
+
+    setIsValidating(true);
+    setError(null);
+    setSuccessMessage(null);
+    
+    try {
+      const response = await fetch('/api/validate-description', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          description: appConfig.description,
+          type: 'app'
+        }),
+      });
+
+      const result = await response.json();
+      
+      if (result.success && result.validation) {
+        if (result.validation.accepted) {
+          setSuccessMessage('Description validated! Generating preview...');
+          setTimeout(() => setSuccessMessage(null), 2000);
+          await generateAIPreview();
+        } else {
+          setError(result.validation.reason || 'Please describe your app in more detail.');
+          if (result.validation.suggestions && result.validation.suggestions.length > 0) {
+            setError(prev => prev + '\n\nSuggestions:\n' + result.validation.suggestions.map((s: string) => `• ${s}`).join('\n'));
+          }
+        }
+      } else {
+        throw new Error('Validation failed');
+      }
+      
+    } catch (err) {
+      setError('Could not validate app description. Please try again.');
+    } finally {
+      setIsValidating(false);
+    }
   };
 
   const handleApprovePreview = async () => {
@@ -1011,11 +1089,16 @@ ${appConfig.customPages.map(page => `- ${page.name} page: ${page.description} (i
         {/* Generate Button */}
         <Button
           onClick={handlePreviewApp}
-          disabled={!appConfig.appName.trim() || !appConfig.description.trim() || !appConfig.category || isGeneratingPreview}
+          disabled={!appConfig.appName.trim() || !appConfig.description.trim() || !appConfig.category || isGeneratingPreview || isValidating}
           className="w-full h-12 text-lg font-semibold"
           style={{ backgroundColor: appConfig.colors.primary }}
         >
-          {isGeneratingPreview ? (
+          {isValidating ? (
+            <>
+              <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+              Validating Description...
+            </>
+          ) : isGeneratingPreview ? (
             <>
               <Loader2 className="w-5 h-5 mr-2 animate-spin" />
               Generating AI Preview...
@@ -1223,7 +1306,14 @@ ${appConfig.customPages.map(page => `- ${page.name} page: ${page.description} (i
       {error && (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
-          <AlertDescription>{error}</AlertDescription>
+          <AlertDescription className="whitespace-pre-line">{error}</AlertDescription>
+        </Alert>
+      )}
+
+      {successMessage && (
+        <Alert className="border-green-500 bg-green-50 dark:bg-green-950">
+          <CheckCircle className="h-4 w-4 text-green-600" />
+          <AlertDescription className="text-green-700 dark:text-green-400">{successMessage}</AlertDescription>
         </Alert>
       )}
     </div>
@@ -1503,7 +1593,14 @@ ${appConfig.customPages.map(page => `- ${page.name} page: ${page.description} (i
       {error && (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
-          <AlertDescription>{error}</AlertDescription>
+          <AlertDescription className="whitespace-pre-line">{error}</AlertDescription>
+        </Alert>
+      )}
+
+      {successMessage && (
+        <Alert className="border-green-500 bg-green-50 dark:bg-green-950">
+          <CheckCircle className="h-4 w-4 text-green-600" />
+          <AlertDescription className="text-green-700 dark:text-green-400">{successMessage}</AlertDescription>
         </Alert>
       )}
     </div>
