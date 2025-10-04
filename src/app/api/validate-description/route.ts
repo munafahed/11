@@ -20,12 +20,14 @@ export async function POST(request: NextRequest) {
     }
 
     if (!process.env.GEMINI_API_KEY) {
+      const minWords = body.type === 'app' ? 20 : 15;
+      const wordCount = body.description.trim().split(/\s+/).length;
       const fallbackValidation = {
-        accepted: body.description.trim().length >= 20,
-        reason: body.description.trim().length >= 20 
+        accepted: wordCount >= minWords,
+        reason: wordCount >= minWords 
           ? 'Description looks good! Ready to generate.' 
-          : `Please describe your ${body.type} in more detail.`,
-        suggestions: body.description.trim().length < 20 
+          : `Please describe your ${body.type} in more detail. Minimum ${minWords} words required.`,
+        suggestions: wordCount < minWords 
           ? [
               `Add more details about the ${body.type}'s purpose`,
               'Describe the main features or sections',

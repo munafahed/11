@@ -73,12 +73,14 @@ const validateDescriptionFlow = ai.defineFlow(
       const {output} = await validateDescriptionPrompt(input);
       
       if (!output) {
+        const minWords = input.type === 'app' ? 20 : 15;
+        const wordCount = input.description.trim().split(/\s+/).length;
         return {
-          accepted: input.description.trim().length >= 20,
-          reason: input.description.trim().length >= 20 
+          accepted: wordCount >= minWords,
+          reason: wordCount >= minWords 
             ? 'Description seems adequate.' 
-            : `Please describe your ${input.type} in more detail.`,
-          suggestions: input.description.trim().length < 20 
+            : `Please describe your ${input.type} in more detail. Minimum ${minWords} words required.`,
+          suggestions: wordCount < minWords 
             ? [
                 `Add more details about the ${input.type}'s purpose`,
                 'Describe the main features or sections',
@@ -91,12 +93,14 @@ const validateDescriptionFlow = ai.defineFlow(
       return output;
     } catch (error) {
       console.error('Validation error:', error);
+      const minWords = input.type === 'app' ? 20 : 15;
+      const wordCount = input.description.trim().split(/\s+/).length;
       return {
-        accepted: input.description.trim().length >= 20,
-        reason: input.description.trim().length >= 20 
+        accepted: wordCount >= minWords,
+        reason: wordCount >= minWords 
           ? 'Description seems adequate.' 
-          : `Please describe your ${input.type} in more detail.`,
-        suggestions: input.description.trim().length < 20 
+          : `Please describe your ${input.type} in more detail. Minimum ${minWords} words required.`,
+        suggestions: wordCount < minWords 
           ? [
               `Add more details about the ${input.type}'s purpose`,
               'Describe the main features or sections',
