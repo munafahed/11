@@ -65,7 +65,7 @@ const generateAppPrompt = ai.definePrompt({
      **A. pubspec.yaml** - Extract app name from prompt, add relevant dependencies
      **B. lib/main.dart** - App entry point with proper routing
      **C. lib/app.dart** - MaterialApp configuration with theme based on specified colors
-     **D. lib/screens/** - Create ALL pages mentioned in the prompt as separate .dart files
+     **D. lib/pages/** - Create ALL pages mentioned in the prompt as separate .dart files
      **E. lib/widgets/** - Reusable widgets if needed
      **F. lib/models/** - Data models based on app functionality
      **G. lib/services/** - Backend services based on specified backend type
