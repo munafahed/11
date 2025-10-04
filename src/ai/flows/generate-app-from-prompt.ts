@@ -79,19 +79,32 @@ const generateAppPrompt = ai.definePrompt({
      - Features: Implement UI elements and logic for specified features
      - Backend: Add appropriate service files for the specified backend type
 
-  5. **CODE STRUCTURE FOR SCREENS:**
+  5. **THEME CONSISTENCY - CRITICAL:**
+     - ALL pages MUST use the SAME color scheme from the prompt (primary, secondary, accent)
+     - Define colors in lib/core/constants.dart and import them in ALL pages
+     - EVERY page should use Theme.of(context).primaryColor or AppColors.primary
+     - AppBar backgrounds should ALWAYS use the primary color
+     - Buttons should use the primary or accent colors
+     - Text themes should be consistent across all pages
+     - DO NOT use random colors like Colors.blue or Colors.red - ONLY use app theme colors
+     - Card/Container backgrounds should use subtle variations of theme colors
+     - Ensure visual consistency so all pages look like they belong to the same app
+
+  6. **CODE STRUCTURE FOR SCREENS:**
      - Each screen must be a complete StatelessWidget or StatefulWidget
-     - Include proper AppBar, body, and navigation
-     - Use the app's color scheme consistently
-     - Add realistic UI elements and layouts
+     - Include proper AppBar with theme.primaryColor background
+     - Use Theme.of(context) for accessing colors and text styles
+     - All UI elements must follow the same design language
+     - Import lib/core/constants.dart for color constants
+     - Add realistic UI elements and layouts with consistent styling
      - Include proper imports and class definitions
 
-  6. **NO PLACEHOLDER TEXT:**
+  7. **NO PLACEHOLDER TEXT:**
      - Don't write "// Add your code here" or similar placeholders
      - Generate complete, functional code
      - Use the app description to create meaningful content
 
-  7. **PLATFORM FILES:**
+  8. **PLATFORM FILES:**
      - A complete Flutter project skeleton will be provided automatically
      - Focus on generating complete Dart code and configuration files only
      - Your generated files will be merged with the complete project structure
